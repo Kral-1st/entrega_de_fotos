@@ -18,8 +18,8 @@ function applyWatermark(inputPath, outputPath, { visibleWatermark = true } = {})
     const proc = spawn(PYTHON_BIN, ['-u', WATERMARK_SCRIPT, inputPath, outputPath], {
       env: {
         ...process.env,
-        WM_FIRMA:     process.env.WM_FIRMA     || '',
-        WM_ALGORITMO: process.env.WM_ALGORITMO || 'dwtDctSvd',
+        WM_FIRMA:     process.env.WM_FIRMA,
+        WM_ALGORITMO: process.env.WM_ALGORITMO,
         // Si la firma sobrepuesta está apagada para este batch, se anulan las rutas
         // del logo aunque estén configuradas en el .env — watermark.py no pega nada sin ellas.
         WM_FIRMA_BLANCA: visibleWatermark ? (process.env.WM_FIRMA_BLANCA || '') : '',
