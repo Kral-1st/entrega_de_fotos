@@ -1,7 +1,7 @@
 module.exports = {
   apps: [
     {
-      name: "entrega-fotos-api",
+      name: process.env.NAME,
       script: 'server/index.js',
       cwd: process.env.CWD,
       instances: 1,
