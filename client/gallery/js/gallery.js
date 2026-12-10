@@ -54,6 +54,15 @@ async function loadGallery() {
   }
 }
 
+function mediaLabel() {
+  const videos = photos.filter(p => p.media_type === 'video').length
+  const images = photos.length - videos
+  const parts = []
+  if (images || !videos) parts.push(`${images} foto${images !== 1 ? 's' : ''}`)
+  if (videos) parts.push(`${videos} video${videos !== 1 ? 's' : ''}`)
+  return parts.join(' · ')
+}
+
 // ─── Welcome screen ───────────────────────────────────────────────────────────
 function showWelcomeScreen() {
   const p = projectInfo
@@ -61,8 +70,7 @@ function showWelcomeScreen() {
 
   document.title = `${p.name} — Fotos`
   document.getElementById('welcomeTitle').textContent = p.name
-  document.getElementById('welcomeMeta').textContent =
-  `${p.photo_count} foto${p.photo_count !== 1 ? 's' : ''}`
+  document.getElementById('welcomeMeta').textContent = mediaLabel()
 
   const bg = document.getElementById('welcomeBg')
   if (p.cover_url) bg.style.backgroundImage = `url('${p.cover_url}')`
@@ -130,10 +138,8 @@ function renderGallery() {
   const p = projectInfo
 
   document.getElementById('galleryTitle').textContent = p.name
-  document.getElementById('galleryMeta').textContent =
-  `${p.photo_count} foto${p.photo_count !== 1 ? 's' : ''}`
-  document.getElementById('photoCountLabel').textContent =
-  `${p.photo_count} foto${p.photo_count !== 1 ? 's' : ''}`
+  document.getElementById('galleryMeta').textContent = mediaLabel()
+  document.getElementById('photoCountLabel').textContent = mediaLabel()
 
   const footer = document.getElementById('galleryFooter')
   if (footer && p.code) {
@@ -207,6 +213,7 @@ function renderGallery() {
   style="opacity:0;width:100%;display:block;"
   onload="this.style.opacity='1';this.previousElementSibling.style.display='none'"
   >
+  ${ph.media_type === 'video' ? '<div class="video-badge">▶</div>' : ''}
   <div class="photo-grid-item-overlay">
   <button class="like-btn ${ph.liked ? 'liked' : ''}" data-id="${ph.id}" onclick="event.stopPropagation();toggleLike(${ph.id}, this)">
   <svg width="15" height="15" fill="${ph.liked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -300,6 +307,7 @@ function setupLightbox() {
   document.addEventListener('keydown', (e) => {
     if (!lightbox.classList.contains('open')) return
       if (e.key === 'Escape') closeLightbox()
+      if (e.target.tagName === 'VIDEO') return // las flechas adelantan el video
         if (e.key === 'ArrowLeft') navigate(-1)
           if (e.key === 'ArrowRight') navigate(1)
   })
@@ -307,6 +315,7 @@ function setupLightbox() {
   let touchStartX = 0
   lightbox.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX }, { passive: true })
   lightbox.addEventListener('touchend', (e) => {
+    if (e.target.tagName === 'VIDEO') return // mover la barra no cambia de archivo
     const diff = touchStartX - e.changedTouches[0].clientX
     if (Math.abs(diff) > 50) navigate(diff > 0 ? 1 : -1)
   }, { passive: true })
@@ -319,7 +328,15 @@ function openLightbox(index) {
   document.body.style.overflow = 'hidden'
 }
 
+function stopVideo() {
+  const video = document.getElementById('lightboxVideo')
+  video.pause()
+  video.removeAttribute('src')
+  video.load()
+}
+
 function closeLightbox() {
+  stopVideo()
   document.getElementById('lightbox').classList.remove('open')
   document.body.style.overflow = ''
 }
@@ -337,23 +354,36 @@ function updateLightboxContent() {
   const spinner = document.getElementById('lightboxSpinner')
   const token = ++lightboxLoadToken // descarta cargas viejas si el usuario ya cambió de foto
 
-  img.style.opacity = '0'
-  spinner.style.display = 'flex'
+  const video = document.getElementById('lightboxVideo')
+  const isVideo = ph.media_type === 'video'
+  stopVideo()
+  img.style.display = isVideo ? 'none' : ''
+  video.style.display = isVideo ? '' : 'none'
 
-  const preview = new Image()
-  preview.onload = () => {
-    if (token !== lightboxLoadToken) return
+  if (isVideo) {
+    img.removeAttribute('src')
+    spinner.style.display = 'none'
+    video.poster = ph.thumb_url
+    video.src = ph.preview_url
+  } else {
+    img.style.opacity = '0'
+    spinner.style.display = 'flex'
+
+    const preview = new Image()
+    preview.onload = () => {
+      if (token !== lightboxLoadToken) return
       img.src = ph.preview_url
       img.style.opacity = '1'
       spinner.style.display = 'none'
-  }
-  preview.onerror = () => {
-    if (token !== lightboxLoadToken) return
+    }
+    preview.onerror = () => {
+      if (token !== lightboxLoadToken) return
       img.removeAttribute('src') // no dejar la foto anterior con el contador de la nueva
       spinner.style.display = 'none'
       img.style.opacity = '1'
+    }
+    preview.src = ph.preview_url
   }
-  preview.src = ph.preview_url
 
   document.getElementById('lightboxCounter').textContent = `${currentIndex + 1} / ${photos.length}`
   const dl = document.getElementById('lightboxDownload')

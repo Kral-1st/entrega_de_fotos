@@ -5,6 +5,8 @@ const fs        = require('fs')
 const storage   = require('./storage')
 const config    = require('../config')
 const watermarkQueue = require('./watermarkQueue')
+const { isVideo, processVideo } = require('./video')
+const cache = require('./cache')
 
 const WATERMARK_DIR    = path.join(__dirname, '../../watermark')
 const PYTHON_BIN       = path.join(WATERMARK_DIR, 'venv/bin/python3')
@@ -91,6 +93,47 @@ async function processPhoto({ slug, filename, watermarkEnabled = true, visibleWa
   const stem            = path.parse(filename).name
   const watermarkedName = stem + '.png'
   const watermarkedPath = path.join(watermarkedDir, watermarkedName)
+
+  if (isVideo(filename)) {
+    const videoName = stem + '.mp4'
+    console.log(`[video] Procesando: ${filename}`)
+    const staged = cache.stagedPath(slug, filename)
+    const isStaged = !!staged && fs.existsSync(staged)
+    let source = isStaged ? staged : inputPath
+    const finals = {
+      outputPath: path.join(watermarkedDir, videoName),
+      previewPath: path.join(previewsDir, videoName),
+      thumbPath: path.join(thumbsDir, stem + '.jpg')
+    }
+    const work = cache.createWorkDir(fs.statSync(source).size * 3)
+    const targets = work
+      ? {
+          outputPath: path.join(work, 'out.mp4'),
+          previewPath: path.join(work, 'preview.mp4'),
+          thumbPath: path.join(work, 'thumb.jpg')
+        }
+      : finals
+    try {
+      if (work && !isStaged) {
+        source = path.join(work, 'input' + path.extname(filename))
+        await fs.promises.copyFile(inputPath, source)
+      }
+      await processVideo({
+        inputPath: source,
+        ...targets,
+        visibleWatermark: watermarkEnabled && visibleWatermarkEnabled
+      })
+      if (work) {
+        for (const key of Object.keys(finals)) await cache.moveFile(targets[key], finals[key])
+      }
+    } finally {
+      if (work) fs.rmSync(work, { recursive: true, force: true })
+      // el original llega al HDD aunque la conversión falle
+      await cache.flush(slug, filename, inputPath)
+    }
+    console.log(`[video] Listo: ${filename} -> ${videoName}`)
+    return { watermarkedFilename: videoName }
+  }
 
   console.log(`[watermark] Procesando: ${filename} (watermark: ${watermarkEnabled ? (visibleWatermarkEnabled ? 'completo' : 'solo invisible') : 'apagado'})`)
 

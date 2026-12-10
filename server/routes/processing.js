@@ -115,10 +115,12 @@ async function runBatch(slug, projectId) {
     // Borrar PNGs incompletos que pudieron quedar a medias
     for (const photo of pending) {
       const stem   = path.parse(photo.filename).name
-      const pngPath = path.join(getWatermarkedDir(slug), stem + '.png')
-      if (fs.existsSync(pngPath)) {
-        fs.unlinkSync(pngPath)
-        console.log(`[recovery] PNG corrupto eliminado: ${photo.filename}`)
+      for (const ext of ['.png', '.mp4']) {
+        const outPath = path.join(getWatermarkedDir(slug), stem + ext)
+        if (fs.existsSync(outPath)) {
+          fs.unlinkSync(outPath)
+          console.log(`[recovery] Salida incompleta eliminada: ${stem}${ext}`)
+        }
       }
     }
 

@@ -273,6 +273,12 @@
     /* Acciones proyecto */
     .project-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 
+    .video-badge {
+      position: absolute; top: 8px; right: 8px; z-index: 1;
+      background: rgba(0,0,0,.65); color: #fff; font-size: .7rem;
+      padding: 3px 8px; border-radius: 4px; pointer-events: none;
+    }
+
     .cover-badge {
       position: absolute;
       top: 8px;
@@ -442,14 +448,14 @@
 
       <!-- Upload zone -->
       <div class="upload-zone" id="uploadZone">
-        <input type="file" id="fileInput" multiple accept="image/jpeg,image/png,image/webp,image/tiff,image/heic">
+        <input type="file" id="fileInput" multiple accept="image/jpeg,image/png,image/webp,image/tiff,image/heic,.mp4,.mov,.m4v,.mkv,.webm">
         <svg width="36" height="36" fill="none" stroke="var(--text-3)" stroke-width="1.5" viewBox="0 0 24 24">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
           <polyline points="17 8 12 3 7 8"/>
           <line x1="12" y1="3" x2="12" y2="15"/>
         </svg>
-        <p>Arrastra fotos aquí o <strong style="color:var(--accent)">haz clic para seleccionar</strong></p>
-        <p class="hint">JPG, PNG, WEBP, TIFF, HEIC — máx. 200MB por foto</p>
+        <p>Arrastra fotos o videos aquí o <strong style="color:var(--accent)">haz clic para seleccionar</strong></p>
+        <p class="hint">JPG, PNG, WEBP, TIFF, HEIC, MP4, MOV, M4V, MKV, WEBM — máx. 5 GB por archivo</p>
       </div>
 
       <!-- Progress -->
@@ -525,6 +531,6 @@
   </div>
 
   <script src="../shared.js"></script>
-  <script src="js/project.js?v=4"></script>
+  <script src="js/project.js?v=5"></script>
 </body>
 </html>

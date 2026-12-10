@@ -156,6 +156,7 @@ function renderPhotos(photos) {
       onerror="this.style.opacity='.3'"
       >
       ${coverId === ph.id ? `<div class="cover-badge">★ Portada</div>` : ''}
+      ${isVideoFile(ph.filename) ? '<div class="video-badge">▶</div>' : ''}
       <div class="photo-item-overlay">
       <button class="photo-cover-btn ${coverId === ph.id ? 'active' : ''}" title="${coverId === ph.id ? 'Quitar portada' : 'Usar como portada'}" onclick="setCover(${ph.id}, ${coverId === ph.id})">
       <svg width="15" height="15" fill="${coverId === ph.id ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -200,6 +201,10 @@ function renderPhotos(photos) {
   }).join('')
 }
 
+function isVideoFile(name) {
+  return /\.(mp4|mov|m4v|mkv|webm)$/i.test(name)
+}
+
 // ─── Upload ──────────────────────────────────────────────────────────────────
 function setupUpload() {
   const zone = document.getElementById('uploadZone')
@@ -223,7 +228,7 @@ function setupUpload() {
   zone.addEventListener('drop', (e) => {
     e.preventDefault()
     zone.classList.remove('drag-over')
-    const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'))
+    const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/') || isVideoFile(f.name))
     if (files.length) uploadFiles(files)
   })
 
@@ -324,7 +329,8 @@ function setupUpload() {
   const CHUNK_SIZE = 25 * 1024 * 1024 // muy por debajo del límite de 100MB por request de Cloudflare
 
   function uploadOne(item) {
-    return item.file.size > CHUNK_SIZE ? uploadChunked(item) : uploadSingle(item)
+    // Los videos siempre van por chunks: la ruta simple solo acepta imágenes
+    return isVideoFile(item.file.name) || item.file.size > CHUNK_SIZE ? uploadChunked(item) : uploadSingle(item)
   }
 
   // Manda un pedazo (un XHR). Resuelve { status, data } | { network: true } | { aborted: true }

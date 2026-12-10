@@ -2,6 +2,8 @@ const fs = require('fs')
 const path = require('path')
 const sharp = require('sharp')
 const config = require('../config')
+const { isVideo, getVideoMeta } = require('./video')
+const cache = require('./cache')
 
 function getProjectDir(slug) {
   return path.join(config.paths.uploads, slug)
@@ -75,6 +77,7 @@ async function generatePreview(slug, filename) {
 }
 
 async function getImageMeta(filePath) {
+  if (isVideo(filePath)) return getVideoMeta(filePath)
   try {
     const meta = await sharp(filePath).metadata()
     return { width: meta.width || null, height: meta.height || null, capturedAt: await getCapturedAt(filePath) }
@@ -98,6 +101,7 @@ async function getCapturedAt(filePath) {
 }
 
 function deleteProjectFiles(slug) {
+  cache.removeStaged(slug)
   const dir = getProjectDir(slug)
   if (fs.existsSync(dir)) {
     fs.rmSync(dir, { recursive: true, force: true })
@@ -105,6 +109,7 @@ function deleteProjectFiles(slug) {
 }
 
 function deletePhotoFiles(slug, filename) {
+  cache.removeStaged(slug, filename)
   const stem = filename.replace(/\.[^.]+$/, '')
 
   const filesToDelete = [
@@ -112,6 +117,8 @@ function deletePhotoFiles(slug, filename) {
     path.join(getWatermarkedDir(slug), stem + '.png'),
     path.join(getThumbsDir(slug),      stem + '.jpg'),
     path.join(getPreviewsDir(slug),    stem + '.jpg'),
+    path.join(getWatermarkedDir(slug), stem + '.mp4'),
+    path.join(getPreviewsDir(slug),    stem + '.mp4'),
   ]
 
   for (const f of filesToDelete) {

@@ -276,9 +276,11 @@ router.post('/projects/:id/photos', upload.array('photos', 100), audit('subir_fo
 // Cada POST lleva un pedazo de ≤25MB para no pasar el límite de 100MB por
 // request de Cloudflare. Al llegar el último pedazo se arma la foto y se
 // registra igual que en POST /projects/:id/photos.
-const CHUNKS_DIR = path.join(config.paths.uploads, 'tmp', 'chunks')
+const cache = require('../utils/cache')
+const CHUNKS_DIR = cache.chunksDir() || path.join(config.paths.uploads, 'tmp', 'chunks')
 const CHUNKS_INCOMING = path.join(CHUNKS_DIR, '_in')
-const ALLOWED_EXTS = ['.jpg', '.jpeg', '.png', '.webp', '.tif', '.tiff', '.heic']
+const { VIDEO_EXTS, isVideo } = require('../utils/video')
+const ALLOWED_EXTS = ['.jpg', '.jpeg', '.png', '.webp', '.tif', '.tiff', '.heic', ...VIDEO_EXTS]
 
 const chunkUpload = multer({
   storage: multer.diskStorage({
@@ -329,7 +331,7 @@ router.post('/projects/:id/photos/chunk', chunkUpload.single('chunk'), auditSolo
       const ext = path.extname(filename).toLowerCase()
 
       if (!/^[a-z0-9]{8,40}$/i.test(uploadId || '') || !filename ||
-        !Number.isInteger(idx) || !Number.isInteger(total) || idx < 0 || idx >= total || total > 100) {
+        !Number.isInteger(idx) || !Number.isInteger(total) || idx < 0 || idx >= total || total > 210) {
         descartarPedazo()
         return res.status(400).json({ error: 'Datos del pedazo inválidos' })
         }
@@ -366,11 +368,11 @@ router.post('/projects/:id/photos/chunk', chunkUpload.single('chunk'), auditSolo
 
           const uniqueName = `${crypto.randomBytes(8).toString('hex')}${ext}`
           const originalPath = path.join(getOriginalsDir(project.slug), uniqueName)
-          fs.renameSync(armado, originalPath)
+          const storedPath = await cache.storeOriginal(armado, project.slug, uniqueName, originalPath, isVideo(uniqueName))
 
-          const meta = await getImageMeta(originalPath)
+          const meta = await getImageMeta(storedPath)
           if (!meta.width || !meta.height) {
-            fs.unlinkSync(originalPath)
+            fs.unlinkSync(storedPath)
             return res.status(400).json({ error: 'El archivo no es una imagen válida' })
           }
 

@@ -43,11 +43,11 @@ async function pullerLoop(workerNum) {
             continue
         }
 
-        const { batchId, id, filename } = job
+        const { batchId, id, filename, watermarkEnabled, visibleWatermarkEnabled } = job
         console.log(`[worker-${workerNum}] Procesando: ${filename} (batch ${batchId})`)
 
         try {
-            const { watermarkedFilename } = await processPhoto({ slug: batchId, filename })
+            const { watermarkedFilename } = await processPhoto({ slug: batchId, filename, watermarkEnabled, visibleWatermarkEnabled })
             await reportDone(batchId, { id, watermarkedFilename, error: null })
         } catch (err) {
             console.error(`[worker-${workerNum}] Error en ${filename}: ${err.message}`)

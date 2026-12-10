@@ -294,6 +294,14 @@
     }
     .lightbox-download:hover { background: var(--accent-2); color: #0f0f0f; }
 
+    /* ── Video ── */
+    .lightbox-video { max-width: 90vw; max-height: 78vh; border-radius: var(--radius); }
+    .video-badge {
+      position: absolute; top: 8px; right: 8px; z-index: 1;
+      background: rgba(0,0,0,.65); color: #fff; font-size: .7rem;
+      padding: 3px 8px; border-radius: 4px; pointer-events: none;
+    }
+
     /* ── Footer ── */
     .gallery-footer {
       text-align: center; padding: 24px;
@@ -438,6 +446,7 @@
     <button class="lightbox-close" id="lightboxClose" aria-label="Cerrar">✕</button>
     <button class="lightbox-nav lightbox-nav--prev" id="lightboxPrev" aria-label="Anterior">‹</button>
     <img class="lightbox-img" id="lightboxImg" src="" alt="">
+    <video class="lightbox-video" id="lightboxVideo" controls playsinline preload="metadata" style="display:none"></video>
       <div id="lightboxSpinner" style="display:none;pointer-events:none;position:absolute;inset:0;align-items:center;justify-content:center;">
         <div style="width:36px;height:36px;border:3px solid rgba(255,255,255,.15);border-top-color:rgba(255,255,255,.7);border-radius:50%;animation:spin .7s linear infinite;"></div>
       </div>
@@ -462,6 +471,6 @@
   </div>
 
   <script src="/shared.js"></script>
-  <script src="/gallery/js/gallery.js?v=11"></script>
+  <script src="/gallery/js/gallery.js?v=12"></script>
 </body>
 </html>

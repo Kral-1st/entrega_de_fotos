@@ -1,4 +1,4 @@
-const archiver = require('archiver')
+const { ZipArchive } = require('archiver')
 const path = require('path')
 const fs = require('fs')
 const { getOriginalsDir, getWatermarkedDir } = require('./storage')
@@ -24,7 +24,7 @@ function serveZipFile(res, filePath, zipName) {
 
 function buildZip(cachePath, project, photos, useWatermarked) {
   return new Promise((resolve, reject) => {
-    const archive = archiver('zip', { store: true })
+    const archive = new ZipArchive({ store: true })
     const output = fs.createWriteStream(cachePath)
 
     archive.on('error', (err) => { fs.unlink(cachePath, () => {}); reject(err) })
@@ -40,7 +40,7 @@ function buildZip(cachePath, project, photos, useWatermarked) {
         const watermarkedFile = photo.watermarked_filename || (stem + '.png')
         filePath = path.join(getWatermarkedDir(project.slug), watermarkedFile)
         archiveName = photo.original_name
-        ? photo.original_name.replace(/\.[^.]+$/, '.png')
+        ? photo.original_name.replace(/\.[^.]+$/, path.extname(watermarkedFile))
         : watermarkedFile
       } else {
         filePath = path.join(getOriginalsDir(project.slug), photo.filename)
@@ -97,7 +97,8 @@ function pregenerateZip(project, photos) {
 
       const buildPromise = buildZip(cachePath, project, photos, true)
       buildingZips.set(project.slug, buildPromise)
-      buildPromise.finally(() => buildingZips.delete(project.slug))
+      // el error lo maneja quien llama; esto evita el unhandledRejection de la cadena
+      buildPromise.finally(() => buildingZips.delete(project.slug)).catch(() => {})
       return buildPromise
 }
 

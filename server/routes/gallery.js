@@ -10,6 +10,7 @@ const bcrypt = require('bcryptjs')
 const rateLimit = require('express-rate-limit')
 const { notifyNewPhotos } = require('../utils/notify')
 const { renderDownloadWaitPage } = require('../utils/downloadWaitPage')
+const { isVideo } = require('../utils/video')
 
 const unlockLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutos
@@ -146,9 +147,10 @@ router.get('/:slug', projectAccess, (req, res) => {
 
     const photosWithUrls = photos.map(p => ({
       ...p,
+      media_type: isVideo(p.filename) ? 'video' : 'image',
       thumb_url: `${baseApi}/gallery/${req.params.slug}/thumb/${p.filename.replace(/\.[^.]+$/, '.jpg')}`,
                                             original_url: `${baseApi}/gallery/${req.params.slug}/original/${p.filename}`,
-                                            preview_url: `${baseApi}/gallery/${req.params.slug}/preview/${p.filename.replace(/\.[^.]+$/, '.jpg')}`,
+                                            preview_url: `${baseApi}/gallery/${req.params.slug}/preview/${p.filename.replace(/\.[^.]+$/, isVideo(p.filename) ? '.mp4' : '.jpg')}`,
                                             like_count: likeCounts[p.id] || 0,
                                             liked: !!sessionLikes[p.id]
     }))
@@ -216,7 +218,7 @@ router.get('/:slug/original/:filename', projectAccess, (req, res) => {
     }
 
     const downloadName = photo.original_name
-    ? photo.original_name.replace(/\.[^.]+$/, '.png')
+    ? photo.original_name.replace(/\.[^.]+$/, path.extname(watermarkedFile))
     : watermarkedFile
 
     res.setHeader('Content-Disposition', `attachment; filename="${downloadName}"`)
