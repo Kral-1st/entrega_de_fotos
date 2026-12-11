@@ -9,11 +9,12 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VENV_DIR="$SCRIPT_DIR/venv"
 
 echo "[INFO] Creando venv en $VENV_DIR ..."
-python3 -m venv "$VENV_DIR"
+UV="$(command -v uv || echo "$HOME/.local/bin/uv")"
+# 3.12 a fuerza: numpy 1.26.4 no tiene wheel para 3.13+
+"$UV" venv --python 3.12 --clear "$VENV_DIR"
 
 echo "[INFO] Instalando dependencias..."
-"$VENV_DIR/bin/pip" install --upgrade pip
-"$VENV_DIR/bin/pip" install -r "$SCRIPT_DIR/requirements.txt"
+"$UV" pip install --python "$VENV_DIR/bin/python3" -r "$SCRIPT_DIR/requirements.txt"
 
 echo ""
 echo "[OK] venv lista en: $VENV_DIR"

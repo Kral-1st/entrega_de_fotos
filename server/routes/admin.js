@@ -41,7 +41,9 @@ const upload = multer({
   storage: multer.diskStorage({
     destination: (req, file, cb) => {
       // Forzamos a que el archivo temporal se guarde en el mismo disco montado
-      cb(null, '/mnt/almacenamiento/server/entrega_de_fotos/uploads/tmp');
+      const tmpDir = path.join(config.paths.uploads, 'tmp');
+      require('fs').mkdirSync(tmpDir, { recursive: true });
+      cb(null, tmpDir);
     },
     filename: (req, file, cb) => {
       // Mantenemos tu lógica de nombres, pero aseguramos la extensión original si es necesario
