@@ -341,9 +341,30 @@ router.get('/:slug/notify/vapid-key', projectAccess, (req, res) => {
   res.json({ key: config.notify.vapidPublicKey })
 })
 
+const ALLOWED_PUSH_HOSTS = [
+  'fcm.googleapis.com',
+  'updates.push.services.mozilla.com',
+  'wns2-col1.notify.windows.com',
+  'push.apple.com',
+  'web.push.apple.com'
+]
+
+function isAllowedPushEndpoint(endpoint) {
+  try {
+    const url = new URL(endpoint)
+    if (url.protocol !== 'https:') return false
+    return ALLOWED_PUSH_HOSTS.some(host => url.hostname === host || url.hostname.endsWith(`.${host}`))
+  } catch {
+    return false
+  }
+}
+
 router.post('/:slug/notify/push', projectAccess, (req, res) => {
   const { subscription } = req.body
   if (!subscription || !subscription.endpoint) return res.status(400).json({ error: 'Suscripción inválida' })
+    if (!isAllowedPushEndpoint(subscription.endpoint)) {
+      return res.status(400).json({ error: 'Endpoint de suscripción no permitido' })
+    }
     const db = getDb()
     db.prepare(`INSERT INTO notification_subscribers (project_id, channel, target)
     VALUES (?, 'push', ?) ON CONFLICT(project_id, channel, target) DO NOTHING`)
