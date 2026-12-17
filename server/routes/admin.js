@@ -198,6 +198,7 @@ router.delete('/projects/:id', audit('eliminar_proyecto', 'project'), (req, res)
 
     db.prepare('DELETE FROM projects WHERE id = ?').run(project.id)
     deleteProjectFiles(project.slug)
+    invalidateZipCache(project.slug)
 
     res.json({ message: 'Proyecto eliminado' })
   } catch (err) {
@@ -429,6 +430,7 @@ router.delete('/projects/:id/photos', audit('eliminar_todas_fotos', 'project'), 
       db.prepare("UPDATE projects SET cover_photo_id = NULL, updated_at = datetime('now') WHERE id = ?").run(project.id)
 
       deleteProjectFiles(project.slug)
+      invalidateZipCache(project.slug)
       ensureProjectDirs(project.slug)
 
       res.json({ message: 'Fotos eliminadas', deleted: count })

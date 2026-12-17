@@ -33,6 +33,14 @@ app.use(cors({
 
 app.use(cookieParser())
 
+// Express ignora mayúsculas y nginx no: sin esto, /Admin se salta el filtro de IP
+app.use((req, res, next) => {
+  if (/^\/admin(\/|$)/i.test(req.path) && !/^\/admin(\/|$)/.test(req.path)) {
+    return res.status(404).json({ error: 'Ruta no encontrada' })
+  }
+  next()
+})
+
 // ─── BODY PARSING ─────────────────────────────────────────────────────────────
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }))

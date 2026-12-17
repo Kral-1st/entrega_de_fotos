@@ -8,7 +8,7 @@ function audit(action, targetType) {
                 db.prepare(`
                 INSERT INTO admin_audit_log (action, target_type, target_id, detail, ip)
                 VALUES (?, ?, ?, ?, ?)
-                `).run(action, targetType, req.params.id || null, JSON.stringify(req.body || {}), req.ip)
+                `).run(action, targetType, req.params.id || null, JSON.stringify({ ...req.body, pin: undefined }), req.ip)
             }
         })
         next()

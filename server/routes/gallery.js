@@ -192,7 +192,7 @@ router.get('/:slug/thumb/:filename', projectAccess, (req, res) => {
     return res.status(404).json({ error: 'Imagen no encontrada' })
   }
 
-  res.setHeader('Cache-Control', 'public, max-age=86400')
+  res.setHeader('Cache-Control', 'private, max-age=86400')
   res.sendFile(thumbPath)
 })
 
@@ -234,14 +234,10 @@ router.get('/:slug/preview/:filename', projectAccess, (req, res) => {
   const previewPath = path.join(getPreviewsDir(slug), safeName)
 
   if (!fs.existsSync(previewPath)) {
-    // Fallback al original si no existe preview (no debería pasar en fotos nuevas)
-    const originalPath = path.join(getOriginalsDir(slug), safeName)
-    if (!fs.existsSync(originalPath)) return res.status(404).json({ error: 'Imagen no encontrada' })
-      res.setHeader('Cache-Control', 'public, max-age=86400')
-      return res.sendFile(originalPath)
+    return res.status(404).json({ error: 'Imagen no encontrada' })
   }
 
-  res.setHeader('Cache-Control', 'public, max-age=86400')
+  res.setHeader('Cache-Control', 'private, max-age=86400')
   res.sendFile(previewPath)
 })
 
