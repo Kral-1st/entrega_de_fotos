@@ -1,7 +1,7 @@
 const express = require('express')
 const bcrypt = require('bcryptjs')
 const jwt = require('jsonwebtoken')
-const rateLimit = require('express-rate-limit')
+const { rateLimit } = require('express-rate-limit')
 const { getDb } = require('../db/database')
 const config = require('../config')
 

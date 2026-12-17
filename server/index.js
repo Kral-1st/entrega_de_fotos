@@ -11,7 +11,7 @@ const portfolioRoutes = require('./routes/portfolio')
 const { router: processingRoutes, resumeInterruptedBatches } = require('./routes/processing')
 const workerRoutes = require('./routes/worker')
 const cookieParser = require('cookie-parser')
-const rateLimit = require('express-rate-limit')
+const { rateLimit } = require('express-rate-limit')
 const helmet = require('helmet')
 
 const app = express()
